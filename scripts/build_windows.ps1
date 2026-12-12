@@ -62,13 +62,16 @@ if (-not $makensisPath) {
     throw "Не найден makensis.exe. Установите NSIS и добавьте его в PATH."
 }
 
-& $makensisPath `
-    "-DOUTFILE=$installer" `
-    "-DSTAGE_DIR=$stage" `
-    "-DINSTALLER_ICON=$($repo)\gui\assets\chess4p.ico" `
-    (Join-Path $repo "installer\chess4p.nsi")
-if ($LASTEXITCODE -ne 0) {
-    throw "NSIS завершился с кодом $LASTEXITCODE"
+$nsisScript = Join-Path $repo "installer\chess4p.nsi"
+$nsisArgs = @(
+    "-DOUTFILE=`"$installer`"",
+    "-DSTAGE_DIR=`"$stage`"",
+    "-DINSTALLER_ICON=`"$($repo)\gui\assets\chess4p.ico`"",
+    "`"$nsisScript`""
+)
+$nsisProcess = Start-Process -FilePath $makensisPath -ArgumentList $nsisArgs -NoNewWindow -Wait -PassThru
+if ($nsisProcess.ExitCode -ne 0) {
+    throw "NSIS завершился с кодом $($nsisProcess.ExitCode)"
 }
 
 if (-not (Test-Path $installer)) {
