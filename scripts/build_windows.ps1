@@ -44,22 +44,32 @@ foreach ($model in @("gui\model.onnx", "gui\model.onnx.data", "model.onnx", "mod
     }
 }
 
-$makensis = Get-Command makensis.exe -ErrorAction SilentlyContinue
-if (-not $makensis) {
-    $makensis = Get-Command makensis -ErrorAction SilentlyContinue
+$makensisPath = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
+if (-not $makensisPath) {
+    $makensisPath = (Get-Command makensis -ErrorAction SilentlyContinue).Source
 }
-if (-not $makensis) {
-    Write-Host "Сборка staged-папки готова: $stage"
-    Write-Host "Для создания EXE установите NSIS (makensis) и запустите:"
-    Write-Host "  makensis -DOUTFILE=$installer -DSTAGE_DIR=$stage -DINSTALLER_ICON=$repo\gui\assets\chess4p.ico installer\chess4p.nsi"
-    exit 0
+if (-not $makensisPath) {
+    $nsisPaths = @(
+        (Join-Path ${env:ProgramFiles(x86)} "NSIS\makensis.exe"),
+        (Join-Path $env:ProgramFiles "NSIS\makensis.exe"),
+        (Join-Path $env:ChocolateyInstall "lib\nsis\tools\makensis.exe")
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    if ($nsisPaths.Count -gt 0) {
+        $makensisPath = $nsisPaths[0]
+    }
+}
+if (-not $makensisPath) {
+    throw "Не найден makensis.exe. Установите NSIS и добавьте его в PATH."
 }
 
-& $makensis.Source `
+& $makensisPath `
     "-DOUTFILE=$installer" `
     "-DSTAGE_DIR=$stage" `
     "-DINSTALLER_ICON=$($repo)\gui\assets\chess4p.ico" `
     (Join-Path $repo "installer\chess4p.nsi")
+if ($LASTEXITCODE -ne 0) {
+    throw "NSIS завершился с кодом $LASTEXITCODE"
+}
 
 if (-not (Test-Path $installer)) {
     throw "NSIS не создал установщик: $installer"
