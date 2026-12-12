@@ -48,19 +48,32 @@ $makensisPath = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
 if (-not $makensisPath) {
     $makensisPath = (Get-Command makensis -ErrorAction SilentlyContinue).Source
 }
+if ($makensisPath -and -not (Test-Path -LiteralPath $makensisPath)) {
+    $makensisPath = $null
+}
 if (-not $makensisPath) {
-    $nsisPaths = @(
+    $nsisCandidates = @(
         (Join-Path ${env:ProgramFiles(x86)} "NSIS\makensis.exe"),
-        (Join-Path $env:ProgramFiles "NSIS\makensis.exe"),
-        (Join-Path $env:ChocolateyInstall "lib\nsis\tools\makensis.exe")
-    ) | Where-Object { $_ -and (Test-Path $_) }
-    if ($nsisPaths.Count -gt 0) {
-        $makensisPath = $nsisPaths[0]
+        (Join-Path $env:ProgramFiles "NSIS\makensis.exe")
+    )
+    $nsisCandidates = $nsisCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+
+    if (-not $nsisCandidates -and $env:ChocolateyInstall) {
+        $chocoNsisDir = Join-Path $env:ChocolateyInstall "lib\nsis"
+        if (Test-Path -LiteralPath $chocoNsisDir) {
+            $nsisCandidates = Get-ChildItem -LiteralPath $chocoNsisDir -Filter makensis.exe -File -Recurse -ErrorAction SilentlyContinue |
+                Select-Object -First 1 -ExpandProperty FullName
+        }
+    }
+
+    if ($nsisCandidates) {
+        $makensisPath = $nsisCandidates | Select-Object -First 1
     }
 }
 if (-not $makensisPath) {
     throw "Не найден makensis.exe. Установите NSIS и добавьте его в PATH."
 }
+Write-Host "Используется NSIS: $makensisPath"
 
 $nsisScript = Join-Path $repo "installer\chess4p.nsi"
 $nsisArgs = @(
