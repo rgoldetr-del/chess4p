@@ -19,6 +19,25 @@ cd gui
 cargo run --release
 ```
 
+## Установщик для Windows
+
+В репозитории есть готовая сборка установщика с ярлыками и удалением через
+Панель управления:
+
+```bat
+powershell -ExecutionPolicy Bypass -File scripts\build_windows.ps1
+```
+
+Скрипт собирает release-версию GUI, копирует `assets/`, `bot/` и скрипты в
+каталог `dist/chess4p`, а при установленном NSIS создаёт
+`dist\Chess4P-Setup.exe`. Установщик ставится для текущего пользователя в
+`%LOCALAPPDATA%\Programs\Chess4P`, поэтому он не требует прав администратора.
+
+Локально понадобится [NSIS](https://nsis.sourceforge.io/) с `makensis.exe` в
+`PATH`. Готовый установщик также собирается GitHub Actions workflow
+`Build Windows installer`; артефакт доступен во вкладке Actions, а при создании
+тега `v*` установщик автоматически прикрепляется к GitHub Release.
+
 Требуется (один раз):
 1. **ONNX Runtime DLL** — папка `gui/ort_runtime/` с тремя файлами:
    `onnxruntime.dll`, `DirectML.dll`, `onnxruntime_providers_shared.dll`.

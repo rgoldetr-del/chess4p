@@ -57,10 +57,12 @@ impl ScriptRunner {
         // Интерактивным скриптам (input(), OpenCV-окна) нужна своя консоль:
         // вывод идёт в неё, а не в лог GUI.
         if new_console {
+            #[cfg(windows)]
             cmd.creation_flags(0x00000010); // CREATE_NEW_CONSOLE
         } else {
             // python.exe — консольное приложение: без этого флага Windows
             // выкидывает чёрное окно консоли, попадающее в скриншоты
+            #[cfg(windows)]
             cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
             cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
         }
@@ -162,6 +164,7 @@ impl ScriptRunner {
             let rs = self.running.remove(pos);
             if let Ok(mut c) = rs.child.lock() {
                 // taskkill /T убивает и дочерние процессы (python-скрипты часто плодят дети)
+                #[cfg(windows)]
                 let _ = Command::new("taskkill")
                     .args(["/PID", &c.id().to_string(), "/T", "/F"])
                     .creation_flags(0x08000000) // CREATE_NO_WINDOW
@@ -175,5 +178,6 @@ impl ScriptRunner {
     }
 }
 
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::thread;
